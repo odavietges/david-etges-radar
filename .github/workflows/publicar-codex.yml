@@ -1,7 +1,8 @@
 name: Publicar THE PULSE com Codex
 on:
   schedule:
-    - cron: '45 10 * * *' # 06:45 America/Cuiaba (UTC-04:00)
+    - cron: '30 9 * * *'  # 05:30 America/Cuiaba - tentativa antecipada
+    - cron: '45 10 * * *' # 06:45 America/Cuiaba - segunda oportunidade; preflight evita duplicatas
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,9 +38,22 @@ jobs:
           set -euo pipefail
           test -n "$CODEX_ACCESS_TOKEN" || { echo '::error::Segredo CODEX_ACCESS_TOKEN ausente'; exit 1; }
           python3 "$RUNNER_TEMP/pulse-trusted.py" prompt > "$RUNNER_TEMP/pulse-prompt.txt"
-          if ! codex --ask-for-approval never exec --sandbox read-only --ephemeral --json -c 'web_search="live"' --output-schema "$RUNNER_TEMP/pulse-result-schema.json" --output-last-message "$RUNNER_TEMP/pulse-result.json" - < "$RUNNER_TEMP/pulse-prompt.txt" > "$RUNNER_TEMP/pulse-events.jsonl" 2> "$RUNNER_TEMP/pulse-stderr.txt"; then
+          pesquisar() {
+            codex --ask-for-approval never exec --sandbox read-only --ephemeral --json -c 'web_search="live"' --output-schema "$RUNNER_TEMP/pulse-result-schema.json" --output-last-message "$RUNNER_TEMP/pulse-result.json" - < "$RUNNER_TEMP/pulse-prompt.txt" > "$RUNNER_TEMP/pulse-events.jsonl" 2> "$RUNNER_TEMP/pulse-stderr.txt"
+          }
+          if ! pesquisar; then
             echo '::error::Codex não concluiu a pesquisa. Nenhum push foi executado; conferir autenticação, limites e política do workspace.'
             exit 1
+          fi
+          # Só repetir um erro transitório de fontes, nunca uma negação de permissão/segurança.
+          resultado=$(python3 -c 'import json,os; d=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"pulse-result.json"))); print(d["status"]+":"+d["reason"])')
+          if [ "$resultado" = "blocked:sources_unavailable" ]; then
+            echo '::warning::Fontes indisponíveis na primeira pesquisa; uma única nova tentativa após 15 s.'
+            sleep 15
+            if ! pesquisar; then
+              echo '::error::Nova tentativa de pesquisa não concluiu; nenhum push foi executado.'
+              exit 1
+            fi
           fi
           python3 "$RUNNER_TEMP/pulse-trusted.py" research-check
           python3 "$RUNNER_TEMP/pulse-trusted.py" render
