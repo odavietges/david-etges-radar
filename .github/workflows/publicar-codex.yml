@@ -75,6 +75,9 @@ jobs:
             arquivo/index.html
   publicar:
     needs: preparar
+    # Se o preflight já encontrou a edição, não usar o SHA antigo do schedule
+    # para confirmar novamente um deploy que pertence a outra execução.
+    if: needs.preparar.outputs.exists != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
