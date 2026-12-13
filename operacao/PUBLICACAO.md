@@ -76,3 +76,12 @@ Esta seção substitui as descrições históricas anteriores sobre o cron do va
 - Testar com `python3 -m unittest discover -s tests -v`; conferir teste hospedado, Pages e validação para o mesmo SHA de implantação e observar o dispatch identificado na próxima publicação diária. Reexecução editorial existente continua sem novo commit. Não executar nova pesquisa para testar infraestrutura.
 
 Os quatro arquivos editoriais e todo o histórico permanecem fora desta correção operacional. Não mudar permissões de escrita, obter novas credenciais, usar force, enfraquecer isolamento da pesquisa ou retirar validações de identidade/fontes/histórico.
+
+
+## Diagnóstico de 11–13/12/2026 e proposta de resiliência
+
+Na execução publicadora de 11/12 (run 48926919391), o job preparar chegou à pesquisa, mas o resultado estruturado foi `blocked / sources_unavailable`. O validador editorial interrompeu antes de criar arquivos ou executar push; a ausência da edição não foi falha de GitHub Pages. O arquivo 11/12 não será criado retroativamente. Em 12/12 (run 49055935516) a pesquisa foi `prepared / none` e a publicação finalizou, mas o início ocorreu apenas às 22h21 de Cuiabá. A edição datada de 12/12 ficou disponível somente após conclusão tardia de Pages e validação.
+
+A proposta na branch de correção mantém a execução original de 06h45 e adiciona uma tentativa antecipada às 05h30 (America/Cuiaba). Cada execução deve recalcular a data real, impedir duplicatas e preservar histórico; o agendador do GitHub não garante horário de início, e uma segunda tentativa não assegura pontualidade. Quando o resultado editorial for **exatamente** `blocked / sources_unavailable`, uma única repetição de pesquisa é autorizada, após curta espera. Negação de segurança ou permissão, falha de autenticação, erro de ferramenta e demais bloqueios continuam interrompendo a publicação sem contorno. Nenhum token, arquivo de edição existente ou regra de validação pública é alterado por essa melhoria.
+
+A implementação exige revisão e aprovação do PR, testes hospedados e observação de uma execução diária real. Até o merge, o cron antigo permanece ativo. Mesmo após o merge, não se deve declarar garantia de disponibilidade às 07h30 sem verificar os workflows e a página pública para a edição corrente.
