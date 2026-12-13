@@ -11,6 +11,7 @@ class WorkflowResilienceTests(unittest.TestCase):
         self.assertIn("cron: '30 9 * * *'", WORKFLOW)
         self.assertIn("cron: '45 10 * * *'", WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
+        self.assertIn("if: needs.preparar.outputs.exists != 'true'", WORKFLOW)
 
     def test_only_transient_sources_error_is_retried(self):
         self.assertIn('if [ "$resultado" = "blocked:sources_unavailable" ]; then', WORKFLOW)
