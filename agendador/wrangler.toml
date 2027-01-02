@@ -1,0 +1,17 @@
+name = "pulse-sinop"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["53 14 * * *", "33 15 * * *", "38 15 * * *", "23 16 * * *"]
+
+[vars]
+MODE = "test"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pulse-sinop"
+# Informar no arquivo de implantação privado.
+database_id = "REPLACE_WITH_D1_ID"

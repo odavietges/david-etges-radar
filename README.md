@@ -18,7 +18,7 @@ Caminho hospedado implantado e testado em 11/10/2026:
 
 GitHub Actions hospedado → pesquisa Codex CLI com token Business → montagem pelo renderizador confiável → validação dos quatro arquivos → commit único → solicitação explícita de build Pages → validação pública.
 
-O teste isolado de autenticação, pesquisa web e escrita passou (run 38155701493). A publicação editorial completa passou no [run 38157373354](https://github.com/odavietges/david-etges-radar/actions/runs/38157373354), com os quatro arquivos em um commit, Pages e validação pública. A reexecução [38158134968](https://github.com/odavietges/david-etges-radar/actions/runs/38158134968) passou sem duplicar a edição. O cron de publicação está habilitado em main. Após os testes, a antiga tarefa Publicar THE PULSE do ChatGPT foi pausada, sem exclusão; Avisar THE PULSE permanece ativa. Execuções diárias foram observadas. O sucesso de uma execução não garante pontualidade das próximas.
+O teste isolado de autenticação, pesquisa web e escrita passou (run 38155701493). A publicação editorial completa passou no [run 38157373354](https://github.com/odavietges/david-etges-radar/actions/runs/38157373354), com os quatro arquivos em um commit, Pages e validação pública. A reexecução [38158134968](https://github.com/odavietges/david-etges-radar/actions/runs/38158134968) passou sem duplicar a edição. O cron de publicação foi habilitado em outubro de 2026. Após os testes, a antiga tarefa Publicar THE PULSE do ChatGPT foi pausada, sem exclusão; Avisar THE PULSE permanece ativa. Execuções diárias foram observadas. O sucesso de uma execução não garante pontualidade das próximas.
 
 O token está exclusivamente no segredo Actions `CODEX_ACCESS_TOKEN`; não é uma chave de API faturada separadamente. A execução diária usará a autorização e os limites do workspace.
 
@@ -30,10 +30,20 @@ O token está exclusivamente no segredo Actions `CODEX_ACCESS_TOKEN`; não é um
 - `arquivo/edicoes.json`: registro estruturado das edições.
 - `arquivo/teste-nuvem.html`: teste histórico; não comprova sozinho a execução diária.
 
-## Rotina diária
+## Rotina diária em homologação
 
-- 06:45 America/Cuiaba: início programado de pesquisa e publicação no workflow `Publicar THE PULSE com Codex`, cron `45 10 * * *` em UTC. A conclusão depende do tempo de pesquisa e deploy.
-- 07:30 America/Cuiaba: `Monitorar pontualidade THE PULSE` consulta o head atual e exige edição corrente, Pages e validação pública. Falha identifica atraso real; não executa a validação obrigatória sobre um commit antigo. A tarefa hospedada Avisar THE PULSE permanece ativa diariamente às 07:30 AMT; seu prompt exige data corrente, deploy Pages e validação pública para o mesmo head antes do aviso de sucesso. Configuração conferida na interface oficial em 11/10/2026.
+**Antes da ativação**, o publicador de produção mantém as tentativas de 05h30 e 06h45 e o aviso das 07h30. Esta revisão transfere os disparos ao [agendador independente](agendador/README.md). Só integrar depois de validar os quatro disparos de teste e preparar a reversão.
+
+| Sinop | Operação após ativação |
+| --- | --- |
+| 10h53 | Pesquisa e publicação assim que a edição estiver pronta |
+| 11h30 | Prazo para confirmar a edição no Pages e no validador público |
+| 11h33 | Monitor e primeira conferência do aviso |
+| 11h38 | Contingência condicionada, uma vez por data |
+| 12h20 | Limite de recuperação |
+| 12h23 | Verificação final e auditoria de reserva no GitHub |
+
+O relógio editorial usa America/Cuiaba. Horários são metas. A confirmação depende do conteúdo e das duas provas de sucesso para o mesmo commit.
 
 ## Regras de publicação
 
@@ -94,6 +104,6 @@ O workflow `Validar publicação pública` roda após confirmação do deploy, p
 
 A execução agendada de validação 39981326166 conferiu corretamente 22/10 enquanto o publicador 39978629321 preparava 23/10. O commit 5ed1f1772bd9f7b5310df20821a47974fbc60fc0 teve deploy 39982109855 success e validação 39982211227 success, com comparação HTTPS dos quatro arquivos e de todo o histórico às 11:54 AMT. A publicação ocorreu atrasada; a causa específica do atraso do disparo ainda não foi demonstrada.
 
-A confirmação obrigatória recebe SHA, data e identificador da execução publicadora; exige deploy success para o mesmo SHA antes da leitura pública. O cron 07:30 pertence apenas ao monitor de pontualidade. O aviso ChatGPT permanece separado e não anuncia edição antiga. O job publicador tem 40 minutos para comportar os limites internos de confirmação.
+A confirmação obrigatória recebe SHA, data e identificador da execução publicadora; exige deploy success para o mesmo SHA antes da leitura pública. Em outubro, o cron de 07h30 pertencia ao monitor de pontualidade. O aviso ChatGPT permanece separado e não anuncia edição antiga. O job publicador tem 40 minutos para comportar os limites internos de confirmação.
 
 Testes sem escrita editorial ou credenciais: `python3 -m unittest discover -s tests -v`. O workflow `Testar segurança da publicação` executa esses testes em push e PR. Uma correção só é operacionalmente confirmada depois de testes hospedados, Pages e validação pública success no mesmo SHA. A próxima execução diária ainda deve comprovar o caminho de dispatch com identificação.

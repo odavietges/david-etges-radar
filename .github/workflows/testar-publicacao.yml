@@ -1,7 +1,7 @@
 name: Testar segurança da publicação
 on:
   push:
-    branches: [main]
+    branches: [main, pulse/janelas-sinop]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -15,3 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/agendador.test.mjs

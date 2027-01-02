@@ -7,9 +7,10 @@ WORKFLOW = (Path(__file__).resolve().parents[1] /
 
 
 class WorkflowResilienceTests(unittest.TestCase):
-    def test_two_daily_opportunities_and_manual_dispatch(self):
-        self.assertIn("cron: '30 9 * * *'", WORKFLOW)
-        self.assertIn("cron: '45 10 * * *'", WORKFLOW)
+    def test_external_dispatch_and_manual_recovery(self):
+        self.assertNotIn('schedule:', WORKFLOW)
+        self.assertIn("if: github.ref == 'refs/heads/main'", WORKFLOW)
+        self.assertIn('EXPECTED_PULSE_DATE: ${{ inputs.pulse_date }}', WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
         self.assertIn("if: needs.preparar.outputs.exists != 'true'", WORKFLOW)
 

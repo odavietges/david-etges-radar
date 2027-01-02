@@ -1,7 +1,7 @@
 name: Monitorar pontualidade THE PULSE
 on:
   schedule:
-    - cron: '30 11 * * *' # Prazo 07:30 America/Cuiaba; schedule pode atrasar
+    - cron: '23 16 * * *' # Auditoria de reserva às 12h23 de Sinop
   workflow_dispatch:
 permissions:
   contents: read

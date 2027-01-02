@@ -4,7 +4,15 @@
 
 Migração autorizada e testada em 11/10/2026: GitHub Actions hospedado executa Codex CLI, autenticado com o segredo Actions CODEX_ACCESS_TOKEN do workspace Business. O token nunca entra no Git, no conteúdo ou nos logs; a execução usa os limites do workspace. Não depende do notebook. Não é um agendador recorrente nativo do Codex Cloud.
 
-Publicar THE PULSE com Codex tem cron ativo `45 10 * * *` (06:45 America/Cuiaba). Esse é o início da pesquisa, não uma garantia de conclusão no minuto. O cron `30 11 * * *` (07:30) pertence ao workflow Monitorar pontualidade THE PULSE; a validação obrigatória não tem cron. Avisar THE PULSE permanece ativo no ChatGPT diariamente às 07:30 AMT: exige edição corrente, Pages success e validação pública success para o mesmo head antes de avisar. Sua configuração foi conferida na interface oficial.
+### Mudança em homologação
+
+Esta seção define a grade após a ativação. Os relatos datados abaixo preservam os horários históricos. Enquanto o agendador independente estiver em teste, manter em produção 05h30, 06h45 e 07h30. Seguir o [procedimento de ativação e reversão](../agendador/README.md).
+
+A pesquisa começa às 10h53 de Sinop. Publicar assim que houver conteúdo válido. Registrar separadamente a data da edição, a hora de coleta e a data da cotação de cada instrumento. Em fins de semana e feriados conferir o calendário local e usar o último fechamento verificável. Separar futuros, câmbio à vista, PTAX parcial ou final, meta Selic e projeções. Usar somente fontes autorizadas e explicar as lacunas.
+
+Às 11h33 e 12h23 verificar as provas para o head atual. O monitor considera o mais tardio entre os primeiros registros de sucesso do Pages e do validador para o mesmo SHA. Usa updated_at como aproximação conservadora. Até 11h30 inclusive classificar como NO PRAZO, até 12h20 inclusive como RECUPERADA e depois como CONFIRMADA COM ATRASO. Sem as duas provas, manter a etapa pendente identificada e nunca anunciar sucesso. A auditoria de reserva no GitHub às 12h23 pode duplicar uma verificação de leitura.
+
+A contingência das 11h38 só pode pesquisar se a edição estiver ausente, sem execução ativa e com ausência de disparo verificada ou timeout explícito. Um cancelamento genérico, inclusive após 35 minutos, exige revisão. Nenhuma falha de autenticação, autorização ou política pode gerar nova tentativa automática. Em caso de commit existente conferir as provas sem reescrever a edição.
 
 Evidências: teste isolado [38155701493](https://github.com/odavietges/david-etges-radar/actions/runs/38155701493); publicação completa [38157373354](https://github.com/odavietges/david-etges-radar/actions/runs/38157373354), commit editorial 7f3a29f7d558beb2dcc24840e3ad53f6e4d411ac; correção da data visível e links b8e8c93bf0b177be5a87425f09d4c97baecf240e; reexecução idempotente [38158134968](https://github.com/odavietges/david-etges-radar/actions/runs/38158134968) concluída com sucesso sem novo commit editorial. A edição 006 de 11/10 está pública; as edições anteriores foram preservadas. As tentativas editoriais iniciais falharam antes do push; a arquitetura final usa pesquisa somente leitura e montagem determinística fora do agente.
 

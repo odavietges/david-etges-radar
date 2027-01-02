@@ -23,10 +23,51 @@ def api(path):
         return json.load(response)
 
 
+ZONE = ZoneInfo('America/Cuiaba')
+PAGES = 'pages build and deployment'
+VALIDATOR = 'Validar publicação pública'
+
+
+def matches(run, sha, name):
+    if (run['head_sha'] != sha or run['status'] != 'completed'
+            or run['conclusion'] != 'success'):
+        return False
+    if name == VALIDATOR and run.get('path'):
+        return run['path'] == '.github/workflows/validar-publicacao.yml'
+    return run['name'] == name
+
+
 def succeeded(runs, sha, name):
-    return next((r for r in runs if r['head_sha'] == sha and (r['name'] == name or
-                 (name == 'Validar publicação pública' and r.get('path') == '.github/workflows/validar-publicacao.yml'))
-                 and r['status'] == 'completed' and r['conclusion'] == 'success'), None)
+    return next((r for r in runs if matches(r, sha, name)), None)
+
+
+def local_time(value):
+    stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if stamp.tzinfo is None:
+        raise ValueError('Horário sem fuso')
+    return stamp.astimezone(ZONE)
+
+
+def timing(ok, message, sha, runs, now):
+    now = now.astimezone(ZONE)
+    target = now.replace(hour=11, minute=30, second=0, microsecond=0)
+    recovery = target.replace(hour=12, minute=20)
+    if not ok:
+        label = ('PENDENTE' if now <= target else
+                 'FORA DO PRAZO' if now <= recovery else 'RECUPERAÇÃO VENCIDA')
+        return label + ' · ' + message
+
+    def first(name):
+        return min(local_time(r['updated_at']) for r in runs if matches(r, sha, name))
+
+    # Cada prova é independente. A mais tardia das primeiras confirmações
+    # determina quando o par ficou completo, mesmo com revalidações posteriores.
+    proof = max(first(PAGES), first(VALIDATOR))
+    if proof.date() != now.date() or proof > now:
+        raise RuntimeError('Horário de confirmação incoerente')
+    label = ('NO PRAZO' if proof <= target else
+             'RECUPERADA' if proof <= recovery else 'CONFIRMADA COM ATRASO')
+    return f'{label} · {proof:%H:%M:%S} · {message}'
 
 
 def pages_run(sha):
@@ -55,16 +96,16 @@ def monitor_result(today, date, sha, runs, publisher):
     if date != today:
         state = publisher.get('status', 'ausente')
         conclusion = publisher.get('conclusion') or 'pendente'
-        return False, f'ATRASO: edição de {today} ausente; última {date}. Publicador: {state}/{conclusion}.'
+        return False, f'Edição de {today} ausente; última {date}. Publicador: {state}/{conclusion}.'
     if not succeeded(runs, sha, 'pages build and deployment'):
-        return False, 'ATRASO: edição corrente no Git, mas deploy Pages do head ainda não confirmado.'
+        return False, 'Edição corrente no Git, mas deploy Pages do head ainda não confirmado.'
     if not succeeded(runs, sha, 'Validar publicação pública'):
-        return False, 'ATRASO: edição corrente com deploy, mas validação pública do head ainda não confirmada.'
+        return False, 'Edição corrente com deploy, mas validação pública do head ainda não confirmada.'
     return True, f'Edição {date}, Pages e validação pública confirmados para {sha}.'
 
 
 def monitor():
-    today = datetime.now(ZoneInfo('America/Cuiaba')).date().isoformat()
+    today = datetime.now(ZONE).date().isoformat()
     # Consultar o head vivo: o SHA congelado do schedule não é prova de ausência da edição.
     sha = api('branches/main')['commit']['sha']
     contents = api(f'contents/arquivo/edicoes.json?ref={sha}')
@@ -72,11 +113,17 @@ def monitor():
     date = registry['editions'][0]['date']
     runs = api(f'actions/runs?head_sha={sha}&per_page=100')['workflow_runs']
     publishers = api('actions/workflows/publicar-codex.yml/runs?branch=main&per_page=20')['workflow_runs']
-    publisher = next((r for r in publishers if datetime.fromisoformat(r['created_at'].replace('Z', '+00:00'))
-                      .astimezone(ZoneInfo('America/Cuiaba')).date().isoformat() == today), {})
+    daily = [r for r in publishers if local_time(r['created_at']).date().isoformat() == today]
+    publisher = next((r for r in daily if r['status'] != 'completed'), daily[0] if daily else {})
     ok, message = monitor_result(today, date, sha, runs, publisher)
     if api('branches/main')['commit']['sha'] != sha:
         ok, message = False, 'Publicação mudou durante o monitoramento; confirmação ainda pendente.'
+    now = datetime.now(ZONE)
+    if now.date().isoformat() != today:
+        raise RuntimeError('Data mudou durante a conferência')
+    message = timing(ok, message, sha, runs, now)
+    if ok and not message.startswith('NO PRAZO'):
+        print('::warning::Confirmação pública posterior às 11h30 de Sinop')
     if publisher:
         message += '\nPublicador: ' + publisher['html_url']
     print(message, flush=True)
