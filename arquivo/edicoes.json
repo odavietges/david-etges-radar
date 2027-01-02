@@ -1,6 +1,11 @@
 {
   "editions": [
     {
+      "date": "2027-01-02",
+      "title": "THE PULSE · 02/01/2027",
+      "path": "2027-01-02.html"
+    },
+    {
       "date": "2027-01-01",
       "title": "THE PULSE · 01/01/2027",
       "path": "2027-01-01.html"
